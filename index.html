@@ -38,7 +38,7 @@ input[type=range]{padding:0}input[type=color]{height:30px;width:60px;padding:2px
 .x{margin-left:auto;padding:3px 8px}em{color:var(--m)}.hint{color:var(--m);font-size:12px;margin:6px 0}
 .modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}.modal.on{display:flex}
 .mb{background:var(--p);border:1px solid var(--a);border-radius:16px;padding:16px;width:min(100%,640px);display:flex;flex-direction:column;gap:10px}
-#ta{width:100%;height:240px;font:12px monospace}#aip{width:100%;min-height:76px;resize:vertical}#aik{width:100%}
+#ta{width:100%;height:240px;font:12px monospace}#aip{width:100%;min-height:76px;resize:vertical}#aik,#aim{width:100%}
 #toast{position:fixed;left:50%;bottom:80px;transform:translate(-50%,20px);background:var(--p);border:1px solid var(--a);padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;z-index:10}#toast.on{opacity:1;transform:translate(-50%,0)}
 </style></head><body>
 <header>
@@ -69,16 +69,21 @@ input[type=range]{padding:0}input[type=color]{height:30px;width:60px;padding:2px
 <div id="modal" class="modal"><div class="mb"><h4>ПРОЕКТ (JSON)</h4><textarea id="ta" spellcheck="false"></textarea><div class="row"><button type="button" id="cp">Копировать</button><button type="button" id="ld" class="pri">Загрузить из текста</button><input id="fl" type="file" accept=".json,application/json"><span class="sp"></span><button type="button" id="mx">Закрыть</button></div></div></div>
 
 <div id="aimodal" class="modal"><div class="mb">
- <h4>✨ ГЕНЕРАТОР ИГРЫ / АНТИСТРЕССА (GEMINI)</h4>
- <label class="hint">API-ключ Gemini (хранится только в этой вкладке до закрытия):<input id="aik" type="password" placeholder="AIza... (необязательно для локального генератора)"></label>
- <label class="hint">Что сгенерировать:<textarea id="aip" placeholder="Например: антистресс рисовалка с разноцветными звёздами, плавными звуками и без врагов"></textarea></label>
+ <h4>✨ ГЕНЕРАТОР ЧЕРЕЗ GEMINI</h4>
+ <label class="hint">API-ключ Gemini:<input id="aik" type="password" placeholder="AIza..."></label>
+ <label class="hint">Модель:<select id="aim">
+  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+  <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+  <option value="gemini-flash-latest">gemini-flash-latest</option>
+ </select></label>
+ <label class="hint">Запрос:<textarea id="aip" placeholder="Например: антистресс рисовалка с разноцветными звёздами, плавными звуками и без врагов"></textarea></label>
  <div class="row">
-  <button type="button" id="aigen" class="pri">⚡ Сгенерировать через Gemini</button>
-  <button type="button" id="aifallback">🧩 Собрать локально (без сети)</button>
+  <button type="button" id="aigen" class="pri">⚡ Запросить Gemini</button>
+  <button type="button" id="aifallback">🧩 Собрать локально</button>
   <span class="sp"></span>
   <button type="button" id="aimx">Закрыть</button>
  </div>
- <p id="aistatus" class="hint">Подсказка: при открытии через file:// запросы к API могут блокироваться браузером — тогда используйте локальную сборку или откройте через локальный сервер.</p>
+ <p id="aistatus" class="hint">Нажмите «Запросить Gemini» — при ошибке покажу точный текст ответа/ошибки без подмены на локальный вариант.</p>
 </div></div>
 
 <div id="toast"></div>
@@ -297,7 +302,6 @@ function refresh(){$('#gt').value=E.g.title;$('#gb').value=E.g.bg;$('#gg').check
 function tab(v){if(v!='vf')stopCur();if(v!='ve')stopTest();document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==v));if(v=='ve')redraw()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function normalize(o){const g=Object.assign({title:'Без названия',author:'вы',bg:'#0b0b12',gravity:false,likes:0},o);if(!g.kinds||typeof g.kinds!='object'||!Object.keys(g.kinds).length)throw new Error('нет объектов');g.objs=(Array.isArray(g.objs)?g.objs:[]).filter(x=>g.kinds[x.k]);g.rules=Array.isArray(g.rules)?g.rules:[];g.rules.forEach(r=>fixRule(r,g.kinds));g.id=g.id||'x'+Date.now();return g}
-
 const closeM=()=>$('#modal').classList.remove('on');
 $('#jb').onclick=()=>{$('#ta').value=JSON.stringify(E.g,null,1);$('#modal').classList.add('on')};
 $('#mx').onclick=closeM;
@@ -305,7 +309,6 @@ $('#cp').onclick=async()=>{const ta=$('#ta');try{await navigator.clipboard.write
 $('#ld').onclick=()=>{try{const g=normalize(JSON.parse($('#ta').value));stopTest();E.g=g;E.sel=Object.keys(g.kinds)[0];refresh();closeM();tab('ve');toast('Проект загружен')}catch(err){toast('Ошибка JSON: '+err.message)}};
 $('#fl').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('#ta').value=t;toast('Файл прочитан — нажмите «Загрузить из текста»')})};
 
-/* ===== ИИ (Gemini) + локальный запасной генератор ===== */
 const AI_KEY_STORE='sk_gemini_key';
 function buildLocalZen(promptText){
  const p=(promptText||'').toLowerCase();
@@ -320,63 +323,53 @@ function buildLocalZen(promptText){
   author:'ai_helper',
   bg:'#090b18',
   gravity:false,
-  kinds:{
-   p:kd('Кисть','🖌️',30,240,'#00f0ff','player'),
-   tr:kd('След',strokeE,22,0,'#38bdf8','static'),
-   star:kd('Бонус',emoji,28,0,'#fde047','static')
-  },
+  kinds:{p:kd('Кисть','🖌️',30,240,'#00f0ff','player'),tr:kd('След',strokeE,22,0,'#38bdf8','static'),star:kd('Бонус',emoji,28,0,'#fde047','static')},
   objs,
-  rules:[
-   R('drag',{act:'spawn',tgt:'tr'}),
-   R('tap',{act:'sound',n:4}),
-   R('collide',{a:'p',b:'star',act:'score',n:1}),
-   R('collide',{a:'p',b:'star',act:'destroy',tgt:'star'}),
-   R('score',{en:5,act:'win'})
-  ],
+  rules:[R('drag',{act:'spawn',tgt:'tr'}),R('tap',{act:'sound',n:4}),R('collide',{a:'p',b:'star',act:'score',n:1}),R('collide',{a:'p',b:'star',act:'destroy',tgt:'star'}),R('score',{en:5,act:'win'})],
   likes:0
  });
 }
-function applyGeneratedGame(g,msg){
- stopCur();stopTest();E.g=g;E.sel=Object.keys(g.kinds)[0];refresh();$('#aimodal').classList.remove('on');tab('ve');toast(msg||'Проект загружен в конструктор');
+function extractJsonObject(raw){
+ const cleaned=String(raw||'').replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/\s*```$/,'').trim();
+ const start=cleaned.indexOf('{'),end=cleaned.lastIndexOf('}');
+ if(start===-1||end===-1)throw new Error('В ответе нет JSON-объекта');
+ return JSON.parse(cleaned.slice(start,end+1));
+}
+function applyGeneratedGame(g,msg,closeModal=true){
+ stopCur();stopTest();E.g=g;E.sel=Object.keys(g.kinds)[0];refresh();if(closeModal)$('#aimodal').classList.remove('on');tab('ve');toast(msg||'Проект загружен');
 }
 $('#aib').onclick=()=>{
  try{$('#aik').value=sessionStorage.getItem(AI_KEY_STORE)||''}catch(_){}
- $('#aistatus').textContent='Введите ключ Gemini для запроса к API или нажмите «Собрать локально (без сети)».';
+ $('#aistatus').textContent='Введите ключ Gemini и нажмите «Запросить Gemini».';
  $('#aimodal').classList.add('on');
 };
 $('#aimx').onclick=()=>$('#aimodal').classList.remove('on');
-$('#aifallback').onclick=()=>{
- const g=buildLocalZen($('#aip').value);
- applyGeneratedGame(g,'Собрано локально без сети');
-};
+$('#aifallback').onclick=()=>applyGeneratedGame(buildLocalZen($('#aip').value),'Собрано локально');
 $('#aigen').onclick=async()=>{
  const key=$('#aik').value.trim();
+ const model=($('#aim').value||'gemini-2.5-flash').trim();
  const userPrompt=($('#aip').value||'').trim()||'Сделай спокойную антистресс-игру с рисованием следа пальцем, сбором звёзд и звуками.';
- if(key){try{sessionStorage.setItem(AI_KEY_STORE,key)}catch(_){}}
- if(!key){
-  $('#aistatus').textContent='Ключ не указан — собрал вариант локально.';
-  applyGeneratedGame(buildLocalZen(userPrompt),'Собрано локально (ключ не задан)');
-  return;
- }
+ if(!key){$('#aistatus').textContent='Сначала вставь API-ключ Gemini.';return}
+ try{sessionStorage.setItem(AI_KEY_STORE,key)}catch(_){}
  $('#aigen').disabled=true;
- $('#aistatus').textContent='Отправляю запрос в Gemini...';
- const sys='Верни ТОЛЬКО валидный JSON без markdown-блоков для игры Sekai Lab (ширина 640, высота 360): поля title, bg, gravity (bool), kinds ({id:{n,e,s,v,c,ph,solid}}), objs ([{k,x,y}]), rules ([{ev,key,a,b,en,act,tgt,dir,n}]). Допустимые ev: key, tap, drag, collide, timer, after, score. Допустимые act: move, jump, score, destroy, spawn, sound, win, lose.';
+ $('#aistatus').textContent='Запрашиваю '+model+'...';
+ const sys='Верни ТОЛЬКО валидный JSON без пояснений для игры Sekai Lab (ширина 640, высота 360): поля title, bg, gravity (bool), kinds ({id:{n,e,s,v,c,ph,solid}}), objs ([{k,x,y}]), rules ([{ev,key,a,b,en,act,tgt,dir,n}]). Допустимые ev: key, tap, drag, collide, timer, after, score. Допустимые act: move, jump, score, destroy, spawn, sound, win, lose.';
  try{
-  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
+  const url='[https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key](https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key));
   const res=await fetch(url,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({contents:[{parts:[{text:sys+'\nЗапрос пользователя: '+userPrompt}]}]})
+   body:JSON.stringify({contents:[{parts:[{text:sys+'\nЗапрос: '+userPrompt}]}]})
   });
-  if(!res.ok)throw new Error('HTTP '+res.status);
-  const data=await res.json();
-  const raw=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
-  const cleaned=raw.replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/\s*```$/,'').trim();
-  const g=normalize(JSON.parse(cleaned));
+  const text=await res.text();
+  if(!res.ok)throw new Error('HTTP '+res.status+': '+text.slice(0,220));
+  const data=JSON.parse(text);
+  const parts=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts||[];
+  const raw=parts.map(p=>p.text||'').join('\n');
+  const g=normalize(extractJsonObject(raw));
   applyGeneratedGame(g,'Сгенерировано через Gemini');
  }catch(err){
-  $('#aistatus').textContent='Не удалось получить ответ от Gemini ('+err.message+'). Загрузил локальный вариант.';
-  applyGeneratedGame(buildLocalZen(userPrompt),'Загружен локальный запасной вариант');
+  $('#aistatus').textContent='Ошибка Gemini: '+err.message;
  }finally{
   $('#aigen').disabled=false;
  }
