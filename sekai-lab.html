@@ -1,0 +1,386 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Sekai Lab — мини-игры без кода</title>
+<style>
+:root{--bg:#0b0b12;--p:#14141f;--l:#2a2a40;--t:#f2f2fa;--m:#8b8ba3;--a:#00f0ff;--b:#ff2e93;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(900px 500px at 80% -10%,#2b0a3d88,transparent),var(--bg);color:var(--t);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:10px;padding:8px 12px;cursor:pointer;transition:.2s}
+button:hover{border-color:var(--a);box-shadow:0 0 12px #00f0ff44}
+button.on,.pri{background:linear-gradient(135deg,#00f0ff33,#7c3aed55);border-color:var(--a)}
+.pub{background:linear-gradient(135deg,var(--b),#7c3aed);border-color:transparent}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--l);gap:8px;flex-wrap:wrap}
+.logo{font-weight:900;letter-spacing:2px;font-size:18px}.logo b{color:var(--b);text-shadow:0 0 12px var(--b)}
+.h-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{flex:1;min-height:0}.view{display:none;height:100%}.view.on{display:block}
+nav{display:flex;background:var(--p);border-top:1px solid var(--l)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px;font-weight:700;color:var(--m);box-shadow:none}
+nav button.on{color:var(--a);text-shadow:0 0 10px var(--a);box-shadow:inset 0 2px 0 var(--a)}
+#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
+.card{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px 12px}
+.stage{position:relative;width:min(100%,calc((100dvh - 250px)*1.7778));max-width:900px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px solid var(--l);box-shadow:0 0 30px #00f0ff22;touch-action:none}
+.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;font-size:30px;padding:0;background:#000a;border-color:var(--a);box-shadow:0 0 24px #00f0ff88}
+.info{width:min(100%,900px);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.info h3{margin:0;font-size:18px}small{color:var(--m)}.acts{display:flex;gap:8px;flex-wrap:wrap}.liked{color:var(--b);border-color:var(--b)}
+#ve{overflow-y:auto}
+.ed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:14px;padding:14px;max-width:1300px;margin:auto}
+@media(max-width:820px){.ed{grid-template-columns:1fr}.stage{width:min(100%,calc((100dvh - 230px)*1.7778))}}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sp{flex:1}#ec{cursor:crosshair}
+.box{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:12px;margin-bottom:12px}
+h4{margin:0 0 8px;color:var(--a);letter-spacing:1px}
+input,select,textarea{background:#0b0b12;color:var(--t);border:1px solid var(--l);border-radius:8px;padding:6px;font:inherit;max-width:100%}
+input[type=range]{padding:0}input[type=color]{height:30px;width:60px;padding:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.pg label{display:flex;flex-direction:column;gap:3px;color:var(--m);font-size:12px}.pg .ck{flex-direction:row;align-items:center}
+.kb{margin:0 6px 6px 0;padding:5px 9px}
+.rule{border:1px solid var(--l);border-radius:10px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.rule>div{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rule input[type=number]{width:72px}
+.if,.then{font-size:11px;padding:2px 6px;border-radius:6px}.if{background:#00f0ff22;color:var(--a)}.then{background:#ff2e9322;color:var(--b)}
+.x{margin-left:auto;padding:3px 8px}em{color:var(--m)}.hint{color:var(--m);font-size:12px;margin:6px 0}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}.modal.on{display:flex}
+.mb{background:var(--p);border:1px solid var(--a);border-radius:16px;padding:16px;width:min(100%,640px);display:flex;flex-direction:column;gap:10px}
+#ta{width:100%;height:240px;font:12px monospace}#aip{width:100%;min-height:76px;resize:vertical}#aik{width:100%}
+#toast{position:fixed;left:50%;bottom:80px;transform:translate(-50%,20px);background:var(--p);border:1px solid var(--a);padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;z-index:10}#toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<header>
+ <div class="logo">SEKAI<b>LAB</b></div>
+ <div class="h-acts">
+  <button id="aib" type="button">✨ ИИ (Gemini)</button>
+  <button id="snd" class="on" type="button">🔊 Звук</button>
+  <button id="jb" type="button">💾 Проект JSON</button>
+ </div>
+</header>
+<main>
+<section id="vf" class="view on"><div id="feed"></div></section>
+<section id="ve" class="view"><div class="ed">
+ <div>
+  <div class="tools"><button type="button" data-tool="put" class="on">✏️ Ставить</button><button type="button" data-tool="del">🧽 Стереть</button><button type="button" id="clr">Очистить</button><span class="sp"></span><button type="button" id="test" class="pri">▶ Тест</button><button type="button" id="pub" class="pub">🚀 Опубликовать</button></div>
+  <canvas id="ec" width="640" height="360"></canvas>
+  <p class="hint">В конструкторе: клик или ведение пальцем/мышью ставит объект. В игре: можно водить пальцем/мышью по полю, тапать или управлять стрелками/WASD.</p>
+ </div>
+ <div>
+  <div class="box"><h4>ИГРА</h4><div class="row"><input id="gt" placeholder="Название"><label>Фон <input id="gb" type="color"></label><label><input id="gg" type="checkbox"> Гравитация</label></div></div>
+  <div class="box"><h4>ОБЪЕКТЫ</h4><div id="pal"></div><div id="props"></div></div>
+  <div class="box"><h4>ПРАВИЛА: ЕСЛИ → ТО</h4><div id="rules"></div><button type="button" id="addr">＋ Правило</button></div>
+ </div>
+</div></section>
+</main>
+<nav><button type="button" data-t="vf" class="on">🎮 Лента игр</button><button type="button" data-t="ve">🛠 Конструктор</button></nav>
+
+<div id="modal" class="modal"><div class="mb"><h4>ПРОЕКТ (JSON)</h4><textarea id="ta" spellcheck="false"></textarea><div class="row"><button type="button" id="cp">Копировать</button><button type="button" id="ld" class="pri">Загрузить из текста</button><input id="fl" type="file" accept=".json,application/json"><span class="sp"></span><button type="button" id="mx">Закрыть</button></div></div></div>
+
+<div id="aimodal" class="modal"><div class="mb">
+ <h4>✨ ГЕНЕРАТОР ИГРЫ / АНТИСТРЕССА (GEMINI)</h4>
+ <label class="hint">API-ключ Gemini (хранится только в этой вкладке до закрытия):<input id="aik" type="password" placeholder="AIza... (необязательно для локального генератора)"></label>
+ <label class="hint">Что сгенерировать:<textarea id="aip" placeholder="Например: антистресс рисовалка с разноцветными звёздами, плавными звуками и без врагов"></textarea></label>
+ <div class="row">
+  <button type="button" id="aigen" class="pri">⚡ Сгенерировать через Gemini</button>
+  <button type="button" id="aifallback">🧩 Собрать локально (без сети)</button>
+  <span class="sp"></span>
+  <button type="button" id="aimx">Закрыть</button>
+ </div>
+ <p id="aistatus" class="hint">Подсказка: при открытии через file:// запросы к API могут блокироваться браузером — тогда используйте локальную сборку или откройте через локальный сервер.</p>
+</div></div>
+
+<div id="toast"></div>
+<script>
+const W=640,H=360,EF='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),clone=o=>JSON.parse(JSON.stringify(o));
+
+let soundOn=true,actx=null;
+function beep(type,pitch){
+ if(!soundOn)return;
+ try{
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended')actx.resume();
+  const now=actx.currentTime,osc=actx.createOscillator(),gain=actx.createGain();
+  const scale=[261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25];
+  const base=scale[Math.abs(Math.floor(pitch||0))%scale.length];
+  if(type==='score'){osc.type='triangle';osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*1.5,now+.12);gain.gain.setValueAtTime(.12,now);gain.gain.exponentialRampToValueAtTime(.001,now+.14)}
+  else if(type==='trail'){osc.type='sine';osc.frequency.setValueAtTime(base*.9,now);osc.frequency.exponentialRampToValueAtTime(base*1.1,now+.06);gain.gain.setValueAtTime(.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+.07)}
+  else if(type==='win'){osc.type='triangle';osc.frequency.setValueAtTime(523.25,now);osc.frequency.exponentialRampToValueAtTime(1046.5,now+.25);gain.gain.setValueAtTime(.12,now);gain.gain.exponentialRampToValueAtTime(.001,now+.27)}
+  else if(type==='lose'){osc.type='sawtooth';osc.frequency.setValueAtTime(220,now);osc.frequency.exponentialRampToValueAtTime(75,now+.26);gain.gain.setValueAtTime(.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.28)}
+  else{osc.type='sine';osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*1.25,now+.08);gain.gain.setValueAtTime(.07,now);gain.gain.exponentialRampToValueAtTime(.001,now+.09)}
+  osc.connect(gain);gain.connect(actx.destination);osc.start(now);osc.stop(now+.3);
+ }catch(_){}
+}
+$('#snd').onclick=()=>{soundOn=!soundOn;$('#snd').classList.toggle('on',soundOn);$('#snd').textContent=soundOn?'🔊 Звук':'🔇 Без звука';if(soundOn)beep('tap',2)};
+
+let un=0;const uid=()=>'k'+Date.now().toString(36)+(un++);
+const kd=(n,e,s,v,c,ph,solid)=>({n,e,s,v,c,ph,solid:!!solid});
+const PRE_K={
+ player:kd('Игрок','🤖',36,200,'#00f0ff','player'),
+ enemy:kd('Враг','👾',34,90,'#ff2e93','chase'),
+ coin:kd('Монетка','🪙',26,0,'#ffd400','static'),
+ wall:kd('Стена','',40,0,'#7c3aed','static',1),
+ goal:kd('Финиш','🏁',40,0,'#22c55e','static'),
+ shot:kd('Снаряд','🔸',20,300,'#ff9f1c','up'),
+ stroke:kd('Мазок','✨',24,0,'#38bdf8','static')
+};
+const PH={static:'Статичный',fall:'Падает вниз',auto:'Ходит влево-вправо',runleft:'Летит влево',up:'Летит вверх',chase:'Преследует игрока',player:'Управляемый'};
+const R=(ev,o)=>Object.assign({ev,key:'left',a:'',b:'',en:1,act:'win',tgt:'',dir:'left',n:1},o);
+const mkG=(id,title,author,bg,gravity,kinds,objs,rules,likes)=>({id,title,author,bg,gravity,kinds,objs,rules,likes});
+const mv=(key,tgt,dir)=>R('key',{key,act:'move',tgt,dir});
+const gr=[];for(let i=0;i<16;i++)gr.push({k:'w',x:i*40,y:320});
+const walls=[[160,80],[200,80],[240,80],[440,160],[440,200],[440,240],[240,240],[280,240]],coins=[[60,60],[330,60],[560,80],[60,200],[330,170],[200,170],[560,300],[100,300]];
+
+const PRE=[
+mkG('zen-brush','Антистресс: след пальцем','sekai_zen','#090b16',false,{
+ p:kd('Кисть','🖌️',30,240,'#00f0ff','player'),
+ s1:kd('Неон','🔹',22,0,'#38bdf8','static'),
+ star:kd('Звезда','🌟',28,0,'#fde047','static')
+},[
+ {k:'p',x:300,y:170},
+ {k:'star',x:120,y:80},{k:'star',x:500,y:80},{k:'star',x:320,y:180},{k:'star',x:120,y:270},{k:'star',x:500,y:270}
+],[
+ R('drag',{act:'spawn',tgt:'s1'}),
+ R('tap',{act:'sound',n:3}),
+ R('collide',{a:'p',b:'star',act:'score',n:1}),
+ R('collide',{a:'p',b:'star',act:'destroy',tgt:'star'}),
+ R('score',{en:5,act:'win'})
+],1540),
+mkG('p1','Ловец звёзд','neon_kai','#0a0a2a',false,{p:kd('Корзина','🧺',46,320,'#00f0ff','player'),s:kd('Звезда','⭐',30,150,'#ffd400','fall'),b:kd('Бомба','💣',30,180,'#ff2e93','fall')},[{k:'p',x:300,y:304}],
+ [mv('left','p','left'),mv('right','p','right'),R('timer',{en:.8,act:'spawn',tgt:'s'}),R('timer',{en:1.4,act:'spawn',tgt:'b'}),R('collide',{a:'p',b:'s',act:'score',n:1}),R('collide',{a:'p',b:'s',act:'destroy',tgt:'s'}),R('collide',{a:'p',b:'b',act:'lose'}),R('score',{en:15,act:'win'})],1204),
+mkG('p2','Прыгун','pixel_fox','#1a0f2e',true,{p:kd('Лис','🦊',40,0,'#ff9f1c','player'),w:kd('Земля','',40,0,'#7c3aed','static',1),c:kd('Кактус','🌵',36,270,'#22c55e','runleft')},[{k:'p',x:80,y:280},...gr,{k:'c',x:900,y:284}],
+ [R('key',{key:'space',act:'jump',tgt:'p'}),R('key',{key:'click',act:'jump',tgt:'p'}),R('timer',{en:1.5,act:'spawn',tgt:'c'}),R('timer',{en:1,act:'score',n:1}),R('collide',{a:'p',b:'c',act:'lose'}),R('score',{en:20,act:'win'})],987),
+mkG('p3','Убеги от врагов','maze_bit','#0d1f1a',false,{p:kd('Беглец','🏃',32,190,'#00f0ff','player'),e:kd('Монстр','👾',32,95,'#ff2e93','chase'),c:kd('Монетка','🪙',26,0,'#ffd400','static'),w:kd('Стена','',40,0,'#10b981','static',1)},
+ [{k:'p',x:300,y:300},{k:'e',x:590,y:20},{k:'e',x:20,y:310},...walls.map(([x,y])=>({k:'w',x,y})),...coins.map(([x,y])=>({k:'c',x,y}))],
+ [mv('left','p','left'),mv('right','p','right'),mv('up','p','up'),mv('down','p','down'),R('collide',{a:'p',b:'c',act:'score',n:1}),R('collide',{a:'p',b:'c',act:'destroy',tgt:'c'}),R('collide',{a:'e',b:'p',act:'lose'}),R('score',{en:8,act:'win'}),R('after',{en:40,act:'lose'})],2310)];
+
+function drawObj(c,d,x,y){if(!d)return;const s=d.s;c.shadowColor=d.c;c.shadowBlur=10;c.fillStyle=d.c;if(d.e){c.font=Math.floor(s*.8)+'px '+EF;c.textAlign='center';c.textBaseline='middle';c.fillText(d.e,x+s/2,y+s/2+s*.04)}else{c.beginPath();c.roundRect?c.roundRect(x+1,y+1,s-2,s-2,6):c.rect(x+1,y+1,s-2,s-2);c.fill()}c.shadowBlur=0}
+function drawScene(c,g,grid){c.fillStyle=g.bg;c.fillRect(0,0,W,H);if(grid){c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;c.beginPath();for(let x=0;x<=W;x+=20){c.moveTo(x+.5,0);c.lineTo(x+.5,H)}for(let y=0;y<=H;y+=20){c.moveTo(0,y+.5);c.lineTo(W,y+.5)}c.stroke()}g.objs.forEach(o=>{const d=g.kinds[o.k];if(d)drawObj(c,d,o.x,o.y)})}
+
+function Runner(cv,g){
+ const c=cv.getContext('2d'),K=g.kinds,keys={};
+ let objs,score,t,fired,tm,sy,state,clicked,tapped,dragged,ptrPos,lastSpawnPt,raf,last,down=false,stopped=false,trailCount=0;
+ const ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const mk=(k,x,y)=>{const d=K[k];if(!d)return;objs.push({k,x,y,w:d.s,h:d.s,vx:(Math.random()<.5?-1:1)*d.v,vy:0,gr:0,ix:0,iy:0,dead:0})};
+ function init(){objs=[];score=0;t=0;fired={};tm={};sy={};state='play';clicked=0;tapped=0;dragged=0;ptrPos=null;lastSpawnPt=null;trailCount=0;g.objs.forEach(o=>{if(!K[o.k])return;if(sy[o.k]==null)sy[o.k]=o.y;mk(o.k,o.x,o.y)})}
+ const bl=o=>{const p=K[o.k].ph;return p=='player'||p=='chase'};
+ function col(o,ax,d){for(const s of objs){if(s===o||!K[s.k].solid||!ov(o,s))continue;if(!ax)o.x=d>0?s.x-o.w:s.x+s.w;else if(d>0){o.y=s.y-o.h;o.vy=0;o.gr=1}else{o.y=s.y+s.h;o.vy=0}}}
+ function step(o,dx,dy){o.x+=dx;if(bl(o)){col(o,0,dx);o.x=Math.max(0,Math.min(W-o.w,o.x))}o.y+=dy;if(bl(o)){col(o,1,dy);if(o.y+o.h>H){o.y=H-o.h;o.vy=0;o.gr=1}if(o.y<0){o.y=0;if(o.vy<0)o.vy=0}}}
+ function movePlayerTo(px,py){objs.forEach(o=>{if(K[o.k].ph=='player'){o.x=Math.max(0,Math.min(W-o.w,px-o.w/2));o.y=Math.max(0,Math.min(H-o.h,py-o.h/2))}})}
+ function spawn(k,atPt){
+  const d=K[k];if(!d)return;const s=d.s;
+  if(atPt){
+   const x=Math.max(0,Math.min(W-s,atPt.x-s/2)),y=Math.max(0,Math.min(H-s,atPt.y-s/2));
+   if(!lastSpawnPt||Math.hypot(x-lastSpawnPt.x,y-lastSpawnPt.y)>=Math.max(12,s*.55)){
+    mk(k,x,y);lastSpawnPt={x,y};trailCount++;beep('trail',trailCount);
+   }
+   return;
+  }
+  let x=Math.random()*(W-s),y=Math.random()*(H-s);
+  if(d.ph=='fall')y=-s;else if(d.ph=='runleft'){x=W;y=sy[k]!=null?sy[k]:H-s-40}else if(d.ph=='up'){const p=objs.find(q=>K[q.k].ph=='player');if(p){x=p.x+p.w/2-s/2;y=p.y-s}}
+  mk(k,x,y);beep('blip',score);
+ }
+ function setState(next){if(state==next)return;state=next;if(next=='win')beep('win');else if(next=='lose')beep('lose')}
+ function act(r,a,b){if(state!='play')return;const T=r.tgt;
+  switch(r.act){
+   case'move':objs.forEach(o=>{if(o.k!=T)return;const v=K[T].v;if(r.dir=='left')o.ix-=v;else if(r.dir=='right')o.ix+=v;else if(r.dir=='up')o.iy-=v;else o.iy+=v});break;
+   case'jump':objs.forEach(o=>{if(o.k==T&&g.gravity&&o.gr){o.vy=-560;o.gr=0;beep('tap',1)}});break;
+   case'score':score+=+r.n||0;beep('score',score);break;
+   case'destroy':if(a&&T==a.k)a.dead=1;else if(b&&T==b.k)b.dead=1;else objs.forEach(o=>{if(o.k==T)o.dead=1});break;
+   case'spawn':spawn(T,r.ev=='drag'?ptrPos:null);break;
+   case'sound':beep('tap',r.n||0);break;
+   case'win':setState('win');break;case'lose':setState('lose');break}}
+ function update(dt){
+  t+=dt;
+  g.rules.forEach((r,i)=>{if(state!='play')return;
+   if(r.ev=='timer'){tm[i]=(tm[i]||0)+dt;if(r.en>0&&tm[i]>=r.en){tm[i]-=r.en;act(r)}}
+   else if(r.ev=='after'){if(!fired[i]&&t>=r.en){fired[i]=1;act(r)}}
+   else if(r.ev=='score'){if(!fired[i]&&score>=r.en){fired[i]=1;act(r)}}
+   else if(r.ev=='tap'&&tapped){act(r)}
+   else if(r.ev=='drag'&&dragged){act(r)}
+   else if(r.ev=='key'&&(r.key=='click'?clicked:keys[r.key]))act(r)});
+  clicked=0;tapped=0;dragged=0;
+  objs.forEach(o=>{const d=K[o.k],p=d.ph;let dx=o.ix,dy=o.iy;o.ix=o.iy=0;
+   if(p=='fall')dy+=d.v;else if(p=='runleft')dx-=d.v;else if(p=='up')dy-=d.v;
+   else if(p=='auto'){if(o.x<0)o.vx=Math.abs(o.vx);if(o.x+o.w>W)o.vx=-Math.abs(o.vx);dx+=o.vx}
+   else if(p=='chase'){const q=objs.find(z=>K[z.k].ph=='player');if(q){const ax=q.x-o.x,ay=q.y-o.y,l=Math.hypot(ax,ay)||1;dx+=ax/l*d.v;dy+=ay/l*d.v}}
+   else if(p=='player'&&g.gravity){o.vy+=1400*dt;dy+=o.vy;o.gr=0}
+   if(dx||dy)step(o,dx*dt,dy*dt);
+   if(o.y>H+80||o.x<-120||o.y<-120)o.dead=1});
+  g.rules.forEach(r=>{if(r.ev!='collide')return;for(const a of objs)if(a.k==r.a&&!a.dead)for(const b of objs)if(state=='play'&&b.k==r.b&&a!==b&&!a.dead&&!b.dead&&ov(a,b))act(r,a,b)});
+  objs=objs.filter(o=>!o.dead)}
+ function draw(){c.fillStyle=g.bg;c.fillRect(0,0,W,H);objs.forEach(o=>drawObj(c,K[o.k],o.x,o.y));
+  c.fillStyle='#fff';c.font='bold 16px system-ui,sans-serif';c.textAlign='left';c.textBaseline='top';c.fillText('⭐ '+score+'   ⏱ '+Math.floor(t)+' с',10,8);
+  if(state!='play'){c.fillStyle='rgba(5,5,15,.72)';c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';c.fillStyle=state=='win'?'#4dff9a':'#ff4d8d';c.font='bold 44px system-ui,sans-serif';c.fillText(state=='win'?'🏆 Победа!':'💥 Игра окончена',W/2,H/2-12);c.fillStyle='#fff';c.font='16px system-ui,sans-serif';c.fillText('Очки: '+score+' · тап или Enter — заново',W/2,H/2+30)}}
+ function loop(ts){if(stopped)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(state=='play')update(dt);draw();raf=requestAnimationFrame(loop)}
+ const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'space'};
+ const kdn=e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=KM[e.code];if(state!='play'){if(e.code=='Enter'||e.code=='Space'){e.preventDefault();init()}return}if(k){e.preventDefault();keys[k]=1}};
+ const kup=e=>{const k=KM[e.code];if(k)keys[k]=0};
+ function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+ function zone(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;keys.left=x<.34;keys.right=x>.66;keys.up=y<.34;keys.down=y>.66}
+ const pd=e=>{e.preventDefault();if(state!='play'){init();return}down=true;clicked=1;tapped=1;const p=pt(e);ptrPos=p;lastSpawnPt=null;movePlayerTo(p.x,p.y);zone(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+ const pm=e=>{if(!down)return;const p=pt(e);ptrPos=p;dragged=1;movePlayerTo(p.x,p.y);zone(e)};
+ const pu=()=>{down=false;ptrPos=null;keys.left=keys.right=keys.up=keys.down=0};
+ addEventListener('keydown',kdn);addEventListener('keyup',kup);
+ cv.addEventListener('pointerdown',pd);cv.addEventListener('pointermove',pm);cv.addEventListener('pointerup',pu);cv.addEventListener('pointercancel',pu);
+ init();last=performance.now();raf=requestAnimationFrame(loop);
+ return{stop(){stopped=true;cancelAnimationFrame(raf);removeEventListener('keydown',kdn);removeEventListener('keyup',kup);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointermove',pm);cv.removeEventListener('pointerup',pu);cv.removeEventListener('pointercancel',pu)}}}
+
+const okG=g=>g&&g.kinds&&Array.isArray(g.objs)&&Array.isArray(g.rules);
+let U=[],LK={};
+try{U=JSON.parse(localStorage.getItem('sk_games')||'[]').filter(okG);LK=JSON.parse(localStorage.getItem('sk_likes')||'{}')}catch(_){U=[];LK={}}
+const save=()=>{try{localStorage.setItem('sk_games',JSON.stringify(U));localStorage.setItem('sk_likes',JSON.stringify(LK))}catch(_){}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+
+let cur=null;
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting&&cur&&cur.card==en.target)stopCur()}),{threshold:.4});
+function stopCur(){if(!cur)return;cur.run.stop();const c=cur.card;drawScene(c.querySelector('canvas').getContext('2d'),cur.g);c.querySelector('.big').style.display='';cur=null}
+function buildFeed(){stopCur();const f=$('#feed');f.innerHTML='';
+ [...U,...PRE].forEach(g=>{const own=U.includes(g),s=document.createElement('section');s.className='card';s.dataset.id=g.id;
+  s.innerHTML=`<div class="stage"><canvas width="640" height="360"></canvas><button type="button" class="big" data-a="play">▶</button></div><div class="info"><div><h3>${esc(g.title)}</h3><small>@${esc(g.author)}</small></div><div class="acts"><button type="button" data-a="like" class="${LK[g.id]?'liked':''}">❤ <i>${(g.likes||0)+(LK[g.id]?1:0)}</i></button><button type="button" data-a="play">▶ Играть</button><button type="button" data-a="remix">🔀 Ремикс</button>${own?'<button type="button" data-a="del">🗑</button>':''}</div></div>`;
+  f.appendChild(s);drawScene(s.querySelector('canvas').getContext('2d'),g);io.observe(s)})}
+$('#feed').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const card=b.closest('.card'),g=[...U,...PRE].find(x=>x.id==card.dataset.id),a=b.dataset.a;if(!g)return;
+ if(a=='play'){stopCur();card.querySelector('.big').style.display='none';cur={run:Runner(card.querySelector('canvas'),g),card,g};beep('tap',1)}
+ else if(a=='like'){LK[g.id]=!LK[g.id];save();b.classList.toggle('liked',!!LK[g.id]);b.querySelector('i').textContent=(g.likes||0)+(LK[g.id]?1:0)}
+ else if(a=='remix'){stopCur();stopTest();E.g=clone(g);E.g.title=g.title+' (ремикс)';E.sel=Object.keys(E.g.kinds)[0];refresh();tab('ve');toast('Игра открыта в конструкторе')}
+ else if(a=='del'){U.splice(U.indexOf(g),1);save();buildFeed()}});
+
+function newGame(){const k={};Object.entries(PRE_K).forEach(([p,d])=>k[p]=clone(d));
+ const o=[['player',300,160],['enemy',580,20],['coin',100,100],['coin',520,100],['coin',100,280],['coin',520,280],['goal',580,300],['wall',220,220],['wall',260,220],['wall',300,220]].map(([k,x,y])=>({k,x,y}));
+ return mkG('new','Моя игра','вы','#0b0b12',false,k,o,[mv('left','player','left'),mv('right','player','right'),mv('up','player','up'),mv('down','player','down'),R('collide',{a:'player',b:'coin',act:'score',n:1}),R('collide',{a:'player',b:'coin',act:'destroy',tgt:'coin'}),R('collide',{a:'enemy',b:'player',act:'lose'}),R('collide',{a:'player',b:'goal',act:'win'})],0)}
+let E={g:newGame(),sel:'player',tool:'put'},testing=null;
+const opt=(a,cur)=>a.map(([v,l])=>`<option value="${esc(v)}"${v==cur?' selected':''}>${esc(l)}</option>`).join('');
+const kl=()=>Object.entries(E.g.kinds).map(([id,d])=>[id,(d.e||'▮')+' '+d.n]);
+const EV=[['key','Нажата клавиша'],['tap','Тап / касание'],['drag','Вести пальцем/мышью'],['collide','Столкновение'],['timer','Каждые N сек'],['after','Через N сек (1 раз)'],['score','Счёт достиг N']];
+const KEYS=[['left','Влево ←'],['right','Вправо →'],['up','Вверх ↑'],['down','Вниз ↓'],['space','Пробел'],['click','Клик / тап']];
+const ACT=[['move','Двигать'],['jump','Прыжок'],['score','Очки +/−'],['destroy','Уничтожить'],['spawn','Заспавнить'],['sound','Звук (нота N)'],['win','Победа'],['lose','Поражение']];
+const DIR=[['left','влево'],['right','вправо'],['up','вверх'],['down','вниз']];
+function fixRule(r,k=E.g.kinds){const ids=Object.keys(k);['tgt','a','b'].forEach(f=>{if(!k[r[f]])r[f]=ids[0]});if(!(r.en>0))r.en=1}
+function renderRules(){
+ $('#rules').innerHTML=E.g.rules.map((r,i)=>{
+  const s=(f,o)=>`<select data-r="${f}">${opt(o,r[f])}</select>`,n=f=>`<input type="number" step="any" data-r="${f}" value="${r[f]}">`;
+  let ev=s('ev',EV);
+  if(r.ev=='key')ev+=s('key',KEYS);
+  else if(r.ev=='collide')ev+=s('a',kl())+'<em>касается</em>'+s('b',kl());
+  else if(r.ev=='timer'||r.ev=='after'||r.ev=='score')ev+=n('en');
+  let ac=s('act',ACT);
+  if(['move','jump','destroy','spawn'].includes(r.act))ac+=s('tgt',kl());
+  if(r.act=='move')ac+=s('dir',DIR);
+  if(r.act=='score'||r.act=='sound')ac+=n('n');
+  return `<div class="rule" data-i="${i}"><div><b class="if">ЕСЛИ</b>${ev}</div><div><b class="then">ТО</b>${ac}<button type="button" class="x" data-rx="1">✕</button></div></div>`}).join('')||'<p class="hint">Правил пока нет — добавьте первое.</p>'}
+$('#rules').addEventListener('input',e=>{const t=e.target,f=t.dataset.r;if(!f)return;const r=E.g.rules[+t.closest('.rule').dataset.i];r[f]=t.type=='number'?(parseFloat(t.value)||0):t.value;if(t.tagName=='SELECT'){fixRule(r);renderRules()}});
+$('#rules').addEventListener('click',e=>{if(e.target.dataset.rx){E.g.rules.splice(+e.target.closest('.rule').dataset.i,1);renderRules()}});
+$('#addr').onclick=()=>{const r=R('drag',{act:'spawn'});fixRule(r);E.g.rules.push(r);renderRules()};
+function renderPal(){const ks=E.g.kinds;$('#pal').innerHTML=Object.entries(ks).map(([id,d])=>`<button type="button" class="kb${id==E.sel?' on':''}" data-k="${id}">${esc(d.e||'▮')} ${esc(d.n)}</button>`).join('')+'<div class="hint">Добавить из набора:</div>'+Object.entries(PRE_K).map(([p,d])=>`<button type="button" class="kb" data-add="${p}">＋ ${d.e||'▮'} ${d.n}</button>`).join('')+'<button type="button" class="kb" data-add="_new">＋ Свой</button>'}
+function renderProps(){const d=E.g.kinds[E.sel];if(!d){$('#props').innerHTML='';return}
+ $('#props').innerHTML=`<div class="pg"><label>Название<input data-p="n" value="${esc(d.n)}"></label><label>Эмодзи (пусто — цветной блок)<input data-p="e" maxlength="4" value="${esc(d.e)}"></label><label>Размер: <b>${d.s}</b><input type="range" data-p="s" min="16" max="120" step="4" value="${d.s}"></label><label>Скорость: <b>${d.v}</b><input type="range" data-p="v" min="0" max="400" step="10" value="${d.v}"></label><label>Цвет<input type="color" data-p="c" value="${d.c}"></label><label>Физика<select data-p="ph">${opt(Object.entries(PH),d.ph)}</select></label><label class="ck"><input type="checkbox" data-p="solid" ${d.solid?'checked':''}> Твёрдый (не пройти насквозь)</label></div><button type="button" data-del="1">🗑 Удалить тип</button>`}
+$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ks=E.g.kinds;
+ if(b.dataset.k){E.sel=b.dataset.k}else if(b.dataset.add){const p=b.dataset.add,id=(p=='_new'||ks[p])?uid():p;ks[id]=clone(p=='_new'?kd('Объект','✨',32,100,'#ff2e93','static'):PRE_K[p]);E.sel=id}
+ E.tool='put';syncTools();renderPal();renderProps();renderRules()});
+$('#props').addEventListener('input',e=>{const t=e.target,p=t.dataset.p,d=E.g.kinds[E.sel];if(!p||!d)return;d[p]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.type=='range')t.parentNode.querySelector('b').textContent=t.value;if(p=='n'||p=='e'){renderPal();renderRules()}redraw()});
+$('#props').addEventListener('click',e=>{if(!e.target.dataset.del)return;const g=E.g,id=E.sel;if(Object.keys(g.kinds).length<2){toast('Нужен хотя бы один тип объекта');return}
+ delete g.kinds[id];g.objs=g.objs.filter(o=>o.k!=id);g.rules=g.rules.filter(r=>!(r.ev=='collide'&&(r.a==id||r.b==id))&&!(['move','jump','destroy','spawn'].includes(r.act)&&r.tgt==id));
+ E.sel=Object.keys(g.kinds)[0];g.rules.forEach(r=>fixRule(r));refresh()});
+const ec=$('#ec'),ectx=ec.getContext('2d');
+function redraw(){if(!testing)drawScene(ectx,E.g,true)}
+let painting=false;
+function paint(e){const r=ec.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,g=E.g;
+ if(E.tool=='del'){for(let i=g.objs.length-1;i>=0;i--){const o=g.objs[i],s=g.kinds[o.k].s;if(x>=o.x&&x<=o.x+s&&y>=o.y&&y<=o.y+s){g.objs.splice(i,1);break}}}
+ else{const d=g.kinds[E.sel];if(!d)return;const px=Math.round((x-d.s/2)/20)*20,py=Math.round((y-d.s/2)/20)*20;if(!g.objs.some(o=>o.k==E.sel&&o.x==px&&o.y==py))g.objs.push({k:E.sel,x:px,y:py})}
+ redraw()}
+ec.addEventListener('pointerdown',e=>{if(testing)return;painting=true;try{ec.setPointerCapture(e.pointerId)}catch(_){}paint(e)});
+ec.addEventListener('pointermove',e=>{if(painting&&!testing)paint(e)});
+['pointerup','pointercancel'].forEach(n=>ec.addEventListener(n,()=>painting=false));
+function syncTools(){document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==E.tool))}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{E.tool=b.dataset.tool;syncTools()});
+$('#clr').onclick=()=>{if(testing)return;E.g.objs=[];redraw()};
+$('#gt').oninput=e=>E.g.title=e.target.value;
+$('#gb').oninput=e=>{E.g.bg=e.target.value;redraw()};
+$('#gg').onchange=e=>E.g.gravity=e.target.checked;
+function stopTest(){if(testing){testing.stop();testing=null}$('#test').textContent='▶ Тест';redraw()}
+$('#test').onclick=()=>{if(testing){stopTest();return}stopCur();testing=Runner(ec,clone(E.g));$('#test').textContent='⏹ Стоп';beep('tap',1)};
+$('#pub').onclick=()=>{stopTest();const g=clone(E.g);g.id='u'+Date.now();g.author='вы';g.likes=0;if(!String(g.title).trim())g.title='Без названия';U.unshift(g);save();buildFeed();tab('vf');toast('Игра опубликована в ленту!')};
+function refresh(){$('#gt').value=E.g.title;$('#gb').value=E.g.bg;$('#gg').checked=!!E.g.gravity;syncTools();renderPal();renderProps();renderRules();redraw()}
+
+function tab(v){if(v!='vf')stopCur();if(v!='ve')stopTest();document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==v));if(v=='ve')redraw()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function normalize(o){const g=Object.assign({title:'Без названия',author:'вы',bg:'#0b0b12',gravity:false,likes:0},o);if(!g.kinds||typeof g.kinds!='object'||!Object.keys(g.kinds).length)throw new Error('нет объектов');g.objs=(Array.isArray(g.objs)?g.objs:[]).filter(x=>g.kinds[x.k]);g.rules=Array.isArray(g.rules)?g.rules:[];g.rules.forEach(r=>fixRule(r,g.kinds));g.id=g.id||'x'+Date.now();return g}
+
+const closeM=()=>$('#modal').classList.remove('on');
+$('#jb').onclick=()=>{$('#ta').value=JSON.stringify(E.g,null,1);$('#modal').classList.add('on')};
+$('#mx').onclick=closeM;
+$('#cp').onclick=async()=>{const ta=$('#ta');try{await navigator.clipboard.writeText(ta.value)}catch(_){ta.select();try{document.execCommand('copy')}catch(__){}}toast('Скопировано')};
+$('#ld').onclick=()=>{try{const g=normalize(JSON.parse($('#ta').value));stopTest();E.g=g;E.sel=Object.keys(g.kinds)[0];refresh();closeM();tab('ve');toast('Проект загружен')}catch(err){toast('Ошибка JSON: '+err.message)}};
+$('#fl').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('#ta').value=t;toast('Файл прочитан — нажмите «Загрузить из текста»')})};
+
+/* ===== ИИ (Gemini) + локальный запасной генератор ===== */
+const AI_KEY_STORE='sk_gemini_key';
+function buildLocalZen(promptText){
+ const p=(promptText||'').toLowerCase();
+ const hasStars=p.includes('звезд')||p.includes('звёзд')||p.includes('космос');
+ const emoji=hasStars?'🌟':(p.includes('цвет')||p.includes('узор')?'🌸':'✨');
+ const strokeE=hasStars?'⭐':(p.includes('неон')?'🔹':'🫧');
+ const objs=[{k:'p',x:300,y:170}];
+ for(let i=0;i<5;i++){objs.push({k:'star',x:110+i*105,y:85+((i%2)*140)})}
+ return normalize({
+  id:'ai-'+Date.now(),
+  title:promptText&&promptText.trim()?promptText.trim().slice(0,36):'Антистресс узор',
+  author:'ai_helper',
+  bg:'#090b18',
+  gravity:false,
+  kinds:{
+   p:kd('Кисть','🖌️',30,240,'#00f0ff','player'),
+   tr:kd('След',strokeE,22,0,'#38bdf8','static'),
+   star:kd('Бонус',emoji,28,0,'#fde047','static')
+  },
+  objs,
+  rules:[
+   R('drag',{act:'spawn',tgt:'tr'}),
+   R('tap',{act:'sound',n:4}),
+   R('collide',{a:'p',b:'star',act:'score',n:1}),
+   R('collide',{a:'p',b:'star',act:'destroy',tgt:'star'}),
+   R('score',{en:5,act:'win'})
+  ],
+  likes:0
+ });
+}
+function applyGeneratedGame(g,msg){
+ stopCur();stopTest();E.g=g;E.sel=Object.keys(g.kinds)[0];refresh();$('#aimodal').classList.remove('on');tab('ve');toast(msg||'Проект загружен в конструктор');
+}
+$('#aib').onclick=()=>{
+ try{$('#aik').value=sessionStorage.getItem(AI_KEY_STORE)||''}catch(_){}
+ $('#aistatus').textContent='Введите ключ Gemini для запроса к API или нажмите «Собрать локально (без сети)».';
+ $('#aimodal').classList.add('on');
+};
+$('#aimx').onclick=()=>$('#aimodal').classList.remove('on');
+$('#aifallback').onclick=()=>{
+ const g=buildLocalZen($('#aip').value);
+ applyGeneratedGame(g,'Собрано локально без сети');
+};
+$('#aigen').onclick=async()=>{
+ const key=$('#aik').value.trim();
+ const userPrompt=($('#aip').value||'').trim()||'Сделай спокойную антистресс-игру с рисованием следа пальцем, сбором звёзд и звуками.';
+ if(key){try{sessionStorage.setItem(AI_KEY_STORE,key)}catch(_){}}
+ if(!key){
+  $('#aistatus').textContent='Ключ не указан — собрал вариант локально.';
+  applyGeneratedGame(buildLocalZen(userPrompt),'Собрано локально (ключ не задан)');
+  return;
+ }
+ $('#aigen').disabled=true;
+ $('#aistatus').textContent='Отправляю запрос в Gemini...';
+ const sys='Верни ТОЛЬКО валидный JSON без markdown-блоков для игры Sekai Lab (ширина 640, высота 360): поля title, bg, gravity (bool), kinds ({id:{n,e,s,v,c,ph,solid}}), objs ([{k,x,y}]), rules ([{ev,key,a,b,en,act,tgt,dir,n}]). Допустимые ev: key, tap, drag, collide, timer, after, score. Допустимые act: move, jump, score, destroy, spawn, sound, win, lose.';
+ try{
+  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
+  const res=await fetch(url,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{parts:[{text:sys+'\nЗапрос пользователя: '+userPrompt}]}]})
+  });
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();
+  const raw=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||'';
+  const cleaned=raw.replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/\s*```$/,'').trim();
+  const g=normalize(JSON.parse(cleaned));
+  applyGeneratedGame(g,'Сгенерировано через Gemini');
+ }catch(err){
+  $('#aistatus').textContent='Не удалось получить ответ от Gemini ('+err.message+'). Загрузил локальный вариант.';
+  applyGeneratedGame(buildLocalZen(userPrompt),'Загружен локальный запасной вариант');
+ }finally{
+  $('#aigen').disabled=false;
+ }
+};
+
+buildFeed();refresh();
+</script></body></html>
